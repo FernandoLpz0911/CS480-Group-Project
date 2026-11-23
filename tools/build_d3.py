@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build docs/D3_schema.pdf and docs/m3/schema_diagram.png from docs/m3/D3_notes.md and schema.sql.
+"""Build docs/D3_schema.pdf and docs/m3/schema_diagram.png from docs/m3/D3_notes.md, schema.sql and data.sql.
 
     python3 tools/build_d3.py
 
 Needs Chrome, Edge or Chromium for headless printing. The diagram is drawn from schema.sql itself. The build stops if
 the table list or a constraint name in D3_notes.md disagrees with schema.sql, and prints the table rows to paste.
+Appendix A is schema.sql in full; Appendix B is each INSERT in data.sql with its row count and first 3 rows.
 """
 import html
 import math
@@ -54,15 +55,17 @@ section.landscape { page: landscape; break-before: page; }
 section.landscape h2 { margin-top: 0; }
 section.landscape svg { width: 100%; height: auto; }
 section.landscape p { font-size: 10pt; margin: 4pt 0; }
+section.appendix { break-before: page; }
+pre { font: 7.5pt/1.3 Consolas, "Liberation Mono", "Courier New", monospace; white-space: pre-wrap; margin: 0; }
 """
 
 
 def parse_schema(sql):
-    """{table: {cols: [(name, derived)], pk: [...], fks: [(col, table)], uniques: [[...]]}}, in file order."""
+    """{table: {cols: [...], pk: [...], fks: [(col, table)], uniques: [[...]]}}, in file order."""
     tables = {}
     for name, body in re.findall(r'CREATE TABLE (\w+) \((.*?)\n\) ENGINE', sql, re.S):
         tables[name] = {
-            'cols': [(c, ' AS (' in rest) for c, rest in re.findall(rf'^\s+(\w+)\s+(?:{TYPES})\b(.*)$', body, re.M)],
+            'cols': re.findall(rf'^\s+(\w+)\s+(?:{TYPES})\b', body, re.M),
             'pk': re.search(r'PRIMARY KEY \(([^)]*)\)', body).group(1).split(', '),
             'fks': re.findall(r'FOREIGN KEY \((\w+)\)\s+REFERENCES (\w+)', body),
             'uniques': [u.split(', ') for u in re.findall(r'UNIQUE \(([^)]*)\)', body)],
@@ -76,7 +79,7 @@ def table_list_rows(tables):
     for name, t in tables.items():
         keys = ([f"PK ({', '.join(t['pk'])})"] + [f"UNIQUE ({', '.join(u)})" for u in t['uniques']]
                 + [f'FK {col} → {ref}' for col, ref in t['fks']])
-        rows.append(f"| `{name}({', '.join(c for c, _ in t['cols'])})` | {'; '.join(keys)} |")
+        rows.append(f"- `{name}({', '.join(t['cols'])})` {'; '.join(keys)}")
     return rows
 
 
@@ -101,7 +104,7 @@ def draw_diagram(tables):
     lines, edges = [], {}  # edges: (parent, side) -> [(child anchor y, line index)], spread out after
     for child, t in tables.items():
         cx, cy = LAYOUT[child]
-        cols = [c for c, _ in t['cols']]
+        cols = t['cols']
         for col, parent in t['fks']:
             px, py = LAYOUT[parent]
             ph = height(tables[parent])
@@ -133,10 +136,9 @@ def draw_diagram(tables):
         out.append(f'<rect x="{x}" y="{y}" width="{W}" height="{height(t)}" fill="#fff" stroke="#1f3864"/>'
                    f'<rect x="{x}" y="{y}" width="{W}" height="{HEAD}" fill="#1f3864"/>'
                    f'<text x="{x + W / 2:.1f}" y="{y + 16}" class="title">{name}</text>')
-        for i, (col, derived) in enumerate(t['cols']):
+        for i, col in enumerate(t['cols']):
             ty = y + HEAD + ROW * i + 13
-            tags = [tag for tag, on in [('PK', col in t['pk']), ('FK', col in fks), ('UQ', col in single_uniques),
-                                        ('derived', derived)] if on]
+            tags = [tag for tag, on in [('PK', col in t['pk']), ('FK', col in fks), ('UQ', col in single_uniques)] if on]
             cls = ' class="pk"' if col in t['pk'] else ''
             out.append(f'<text x="{x + 6}" y="{ty}"{cls}>{col}</text>')
             if tags:
@@ -202,6 +204,23 @@ def md_to_html(md, svg):
 assert md_to_html('a `b` **c** & d', '') == '<p>a <code>b</code> <strong>c</strong> &amp; d</p>'
 
 
+def appendices(sql, data):
+    """Appendix A: schema.sql in full. Appendix B: data.sql's preamble, then each INSERT's row count and first 3 rows."""
+    blocks = data.strip().split('\n\n')
+    excerpt = [blocks[0]]
+    for block in blocks[1:]:
+        head, *rows = block.splitlines()
+        assert head.startswith('INSERT INTO') and all(r.startswith('  (') for r in rows), f'unexpected block: {head}'
+        excerpt.append(f'-- {head.split()[2]}: {len(rows)} rows, first 3 shown\n{head}\n' + '\n'.join(rows[:3])
+                       + ('\n  ...' if len(rows) > 3 else ''))
+    return (f'<section class="appendix"><h2>Appendix A: schema.sql</h2><pre>{html.escape(sql.strip())}</pre></section>'
+            '<section class="appendix"><h2>Appendix B: data.sql (row counts and first rows)</h2>'
+            f'<pre>{html.escape(chr(10).join(excerpt))}</pre></section>')
+
+
+assert '-- t: 4 rows' in appendices('', 'USE x;\n\nINSERT INTO t (a) VALUES\n  (1),\n  (2),\n  (3),\n  (4);\n')
+
+
 def chrome(profile, *args):
     exe = next((shutil.which(b) or b for b in BROWSERS if shutil.which(b) or Path(b).exists()), None)
     if not exe:
@@ -216,16 +235,17 @@ def main():
     sys.stderr.reconfigure(encoding='utf-8')  # piped stderr on Windows is cp1252 and would print → as →
     sql = (ROOT / 'schema.sql').read_text(encoding='utf-8')
     notes = NOTES.read_text(encoding='utf-8')
+    data = (ROOT / 'data.sql').read_text(encoding='utf-8')
     tables = parse_schema(sql)
     expected = table_list_rows(tables)
-    if [line for line in notes.splitlines() if re.match(r'\| `\w+\(', line)] != expected:
+    if [line for line in notes.splitlines() if re.match(r'- `\w+\(', line)] != expected:
         sys.exit('docs/m3/D3_notes.md: the table list does not match schema.sql. Paste these rows:\n' + '\n'.join(expected))
-    unknown = set(re.findall(r'\b(?:chk|uq|fk)_\w+', notes)) - set(re.findall(r'\b(?:chk|uq|fk)_\w+', sql))
+    unknown = set(re.findall(r'\b(?:chk|uq|fk|trg)_\w+', notes)) - set(re.findall(r'\b(?:chk|uq|fk|trg)_\w+', sql))
     if unknown:
         sys.exit(f'docs/m3/D3_notes.md names constraints that schema.sql does not have: {sorted(unknown)}')
 
     svg, vw, vh = draw_diagram(tables)
-    page = f'<!doctype html><meta charset="utf-8"><title>D3 Schema</title><style>{CSS}</style>\n{md_to_html(notes, svg)}'
+    page = f'<!doctype html><meta charset="utf-8"><title>D3 Schema</title><style>{CSS}</style>\n{md_to_html(notes, svg)}{appendices(sql, data)}'
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         (tmp / 'd3.html').write_text(page, encoding='utf-8')

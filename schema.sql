@@ -113,15 +113,12 @@ CREATE TABLE position_holding (                         -- R11 "holds"
   position_id   INT        NOT NULL,
   academic_year CHAR(7)    NOT NULL,                    -- e.g. '2026-27'
   role          VARCHAR(8) NOT NULL,
-  chair_uin     CHAR(9) AS (IF(role = 'chair', uin, NULL)) STORED,  -- derived, only for the R11 rule below
   PRIMARY KEY (uin, position_id, academic_year),
-  -- RESTRICT, not CASCADE: MySQL forbids CASCADE on a base column (uin) of a stored generated column.
-  CONSTRAINT fk_position_holding_uin FOREIGN KEY (uin) REFERENCES member (uin) ON DELETE RESTRICT,
+  CONSTRAINT fk_position_holding_uin FOREIGN KEY (uin) REFERENCES member (uin) ON DELETE CASCADE,
   CONSTRAINT fk_position_holding_position_id FOREIGN KEY (position_id)
     REFERENCES board_position (position_id) ON DELETE RESTRICT,
   CONSTRAINT chk_position_holding_role CHECK (role IN ('chair','co-chair')),
-  CONSTRAINT uq_position_holding_role UNIQUE (position_id, academic_year, role),   -- one chair + one co-chair per position per year
-  CONSTRAINT uq_position_holding_chair UNIQUE (chair_uin, academic_year)            -- chair of at most one position per year
+  CONSTRAINT uq_position_holding_role UNIQUE (position_id, academic_year, role)    -- one chair + one co-chair per position per year
 ) ENGINE=InnoDB;
 
 CREATE TABLE event_position (                           -- R12 "is responsible for"
@@ -200,3 +197,25 @@ CREATE TABLE national_registration (                    -- R19 "registers for"
     REFERENCES national_event (national_event_id) ON DELETE CASCADE,
   CONSTRAINT chk_national_registration_sponsorship_amount CHECK (sponsorship_amount >= 0)
 ) ENGINE=InnoDB;
+
+-- R11: a member chairs at most one position per academic year. A trigger, not a key: a UNIQUE over a column
+-- derived from role would add the dependency (uin, role) -> chair_uin and break 3NF. Rejects with ERROR 1644.
+
+DELIMITER //
+CREATE TRIGGER trg_position_holding_one_chair_insert BEFORE INSERT ON position_holding FOR EACH ROW
+BEGIN
+  IF NEW.role = 'chair' AND EXISTS (SELECT 1 FROM position_holding
+      WHERE uin = NEW.uin AND academic_year = NEW.academic_year AND role = 'chair') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'R11: a member chairs at most one position per academic year';
+  END IF;
+END//
+
+CREATE TRIGGER trg_position_holding_one_chair_update BEFORE UPDATE ON position_holding FOR EACH ROW
+BEGIN
+  IF NEW.role = 'chair' AND EXISTS (SELECT 1 FROM position_holding
+      WHERE uin = NEW.uin AND academic_year = NEW.academic_year AND role = 'chair'
+        AND (uin, position_id, academic_year) <> (OLD.uin, OLD.position_id, OLD.academic_year)) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'R11: a member chairs at most one position per academic year';
+  END IF;
+END//
+DELIMITER ;

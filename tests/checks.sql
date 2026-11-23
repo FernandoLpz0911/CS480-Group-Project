@@ -7,6 +7,9 @@ SELECT CONCAT('FAIL: no primary key on ', t.table_name) FROM information_schema.
  WHERE t.table_schema='shpe_cmt' AND NOT EXISTS (SELECT 1 FROM information_schema.table_constraints c
   WHERE c.table_schema='shpe_cmt' AND c.table_name=t.table_name AND c.constraint_type='PRIMARY KEY');
 SELECT 'FAIL: expected 21 foreign keys' WHERE (SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema='shpe_cmt') <> 21;
+SELECT 'FAIL: expected both R11 triggers on position_holding' WHERE (SELECT COUNT(*) FROM information_schema.triggers
+ WHERE trigger_schema='shpe_cmt' AND event_object_table='position_holding'
+   AND trigger_name IN ('trg_position_holding_one_chair_insert','trg_position_holding_one_chair_update')) <> 2;
 SELECT 'FAIL: event.main_organizer_uin must RESTRICT' WHERE NOT EXISTS (SELECT 1 FROM information_schema.referential_constraints
  WHERE constraint_schema='shpe_cmt' AND constraint_name='fk_event_main_organizer_uin' AND delete_rule='RESTRICT');
 

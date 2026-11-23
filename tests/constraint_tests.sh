@@ -39,13 +39,24 @@ expect_error 3819 "$EVENT, status, final_cost) VALUES (9002,'Cost before close-o
 # A role that fits VARCHAR(8); 'president' (9 chars) is rejected as too long (1406) before the CHECK ever runs.
 expect_error 3819 "$HOLD ('999000001', 9001, '2099-00', 'advisor')"
 expect_error 1062 "$HOLD ('999000001', 9001, '2099-00', 'chair'), ('999000002', 9001, '2099-00', 'chair')"
-expect_error 1062 "$HOLD ('999000001', 9001, '2099-00', 'chair'), ('999000001', 9002, '2099-00', 'chair')"
+# R11 triggers: a member can't chair two positions in one year, by INSERT or by UPDATE (SIGNAL = ERROR 1644).
+expect_error 1644 "$HOLD ('999000001', 9001, '2099-00', 'chair'), ('999000001', 9002, '2099-00', 'chair')"
+expect_error 1644 "$HOLD ('999000001', 9001, '2099-00', 'chair'), ('999000001', 9002, '2099-00', 'co-chair');
+  UPDATE position_holding SET role='chair' WHERE uin='999000001' AND position_id=9002"
 expect_error 1048 "$EVENT) VALUES (9002,'No organizer','2099-01-02','Nowhere','x',NULL)"
 
 # Must succeed: deleting an event also deletes its check_in and event_pillar rows.
 out=$(mysql ${MYSQL_OPTS:-} -N -B shpe_cmt -e "START TRANSACTION; $SEED; DELETE FROM event WHERE event_id=9001; SELECT (SELECT COUNT(*) FROM check_in WHERE event_id=9001) + (SELECT COUNT(*) FROM event_pillar WHERE event_id=9001); ROLLBACK;" 2>&1)
 if [ "$out" != "0" ]; then
   echo "FAIL: deleting event 9001 left junction rows or errored: $out"
+  status=1
+fi
+
+# Must succeed: the update trigger doesn't count the row being updated as a second chair.
+out=$(mysql ${MYSQL_OPTS:-} shpe_cmt -e "START TRANSACTION; $SEED; $HOLD ('999000001', 9001, '2099-00', 'chair');
+  UPDATE position_holding SET role='chair' WHERE uin='999000001'; ROLLBACK;" 2>&1)
+if [ -n "$out" ]; then
+  echo "FAIL: re-saving a chair row was rejected: $out"
   status=1
 fi
 
