@@ -37,7 +37,8 @@ CREATE TABLE smart_objective (                          -- R5
   code        CHAR(2)      NOT NULL,
   description VARCHAR(255) NOT NULL,
   goal_type   VARCHAR(20)  NOT NULL,
-  PRIMARY KEY (code)
+  PRIMARY KEY (code),
+  CONSTRAINT chk_smart_objective_goal_type CHECK (goal_type IN ('recruitment','retention','post-graduation'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE metric (                                   -- R6
@@ -52,7 +53,8 @@ CREATE TABLE organization (                             -- R9
   org_id   INT          NOT NULL,
   name     VARCHAR(100) NOT NULL,
   org_type VARCHAR(20)  NOT NULL,
-  PRIMARY KEY (org_id)
+  PRIMARY KEY (org_id),
+  CONSTRAINT chk_organization_org_type CHECK (org_type IN ('company','student org','SHPE chapter'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE national_event (                           -- R10
@@ -78,7 +80,12 @@ CREATE TABLE event (                                    -- R7; main organizer is
   main_organizer_uin CHAR(9)      NOT NULL,
   PRIMARY KEY (event_id),
   CONSTRAINT fk_event_main_organizer_uin FOREIGN KEY (main_organizer_uin)
-    REFERENCES member (uin) ON DELETE RESTRICT
+    REFERENCES member (uin) ON DELETE RESTRICT,
+  CONSTRAINT chk_event_planned_budget CHECK (planned_budget >= 0),
+  CONSTRAINT chk_event_final_cost CHECK (final_cost >= 0),
+  CONSTRAINT chk_event_status CHECK (status IN ('planned','completed','closed out')),
+  CONSTRAINT chk_event_closed_out CHECK (status <> 'closed out'
+    OR (final_cost IS NOT NULL AND summary IS NOT NULL AND lessons_learned IS NOT NULL))
 ) ENGINE=InnoDB;
 
 -- Multivalued attributes ----------------------------------------------------
@@ -104,10 +111,15 @@ CREATE TABLE position_holding (                         -- R11 "holds"
   position_id   INT        NOT NULL,
   academic_year CHAR(7)    NOT NULL,                    -- e.g. '2026-27'
   role          VARCHAR(8) NOT NULL,
+  chair_uin     CHAR(9) AS (IF(role = 'chair', uin, NULL)) STORED,  -- derived, only for the R11 rule below
   PRIMARY KEY (uin, position_id, academic_year),
+  -- RESTRICT, not CASCADE: MySQL forbids CASCADE on a base column (uin) of a stored generated column.
   CONSTRAINT fk_position_holding_uin FOREIGN KEY (uin) REFERENCES member (uin) ON DELETE RESTRICT,
   CONSTRAINT fk_position_holding_position_id FOREIGN KEY (position_id)
-    REFERENCES board_position (position_id) ON DELETE RESTRICT
+    REFERENCES board_position (position_id) ON DELETE RESTRICT,
+  CONSTRAINT chk_position_holding_role CHECK (role IN ('chair','co-chair')),
+  CONSTRAINT uq_position_holding_role UNIQUE (position_id, academic_year, role),   -- one chair + one co-chair per position per year
+  CONSTRAINT uq_position_holding_chair UNIQUE (chair_uin, academic_year)            -- chair of at most one position per year
 ) ENGINE=InnoDB;
 
 CREATE TABLE event_position (                           -- R12 "is responsible for"
@@ -134,7 +146,8 @@ CREATE TABLE check_in (                                 -- R17 "checks in to"
   method        VARCHAR(12) NOT NULL,
   PRIMARY KEY (uin, event_id),
   CONSTRAINT fk_check_in_uin FOREIGN KEY (uin) REFERENCES member (uin) ON DELETE CASCADE,
-  CONSTRAINT fk_check_in_event_id FOREIGN KEY (event_id) REFERENCES event (event_id) ON DELETE CASCADE
+  CONSTRAINT fk_check_in_event_id FOREIGN KEY (event_id) REFERENCES event (event_id) ON DELETE CASCADE,
+  CONSTRAINT chk_check_in_method CHECK (method IN ('SHPE App','Google Form'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE event_pillar (                             -- R14 "counts toward"
@@ -160,7 +173,9 @@ CREATE TABLE event_metric (                             -- R16 "targets"
   actual_value DECIMAL(10,2) NULL,
   PRIMARY KEY (event_id, metric_id),
   CONSTRAINT fk_event_metric_event_id FOREIGN KEY (event_id) REFERENCES event (event_id) ON DELETE CASCADE,
-  CONSTRAINT fk_event_metric_metric_id FOREIGN KEY (metric_id) REFERENCES metric (metric_id) ON DELETE RESTRICT
+  CONSTRAINT fk_event_metric_metric_id FOREIGN KEY (metric_id) REFERENCES metric (metric_id) ON DELETE RESTRICT,
+  CONSTRAINT chk_event_metric_target_value CHECK (target_value >= 0),
+  CONSTRAINT chk_event_metric_actual_value CHECK (actual_value >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE cohost (                                   -- R18 "is co-hosted with"
@@ -180,5 +195,6 @@ CREATE TABLE national_registration (                    -- R19 "registers for"
   PRIMARY KEY (uin, national_event_id),
   CONSTRAINT fk_national_registration_uin FOREIGN KEY (uin) REFERENCES member (uin) ON DELETE CASCADE,
   CONSTRAINT fk_national_registration_national_event_id FOREIGN KEY (national_event_id)
-    REFERENCES national_event (national_event_id) ON DELETE CASCADE
+    REFERENCES national_event (national_event_id) ON DELETE CASCADE,
+  CONSTRAINT chk_national_registration_sponsorship_amount CHECK (sponsorship_amount >= 0)
 ) ENGINE=InnoDB;
