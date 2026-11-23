@@ -11,7 +11,8 @@ mysql -u root -p < data.sql
 ```
 
 `schema.sql` drops and recreates the `shpe_cmt` database, so loading again resets it. `data.sql` is generated:
-edit `tools/gen_data.py`, then run `python3 tools/gen_data.py > data.sql` (`python` on Windows).
+edit `tools/gen_data.py`, then run `python3 tools/gen_data.py data.sql` (`python` on Windows). Pass the file name
+rather than using `>`: Windows PowerShell's `>` saves UTF-16, which MySQL can't load.
 
 ### Tests
 

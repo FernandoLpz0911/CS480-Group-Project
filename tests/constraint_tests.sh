@@ -35,6 +35,7 @@ expect_error 1452 "INSERT INTO check_in VALUES ('999009999', 9001, '2099-01-01 1
 expect_error 1451 "DELETE FROM member WHERE uin='999000001'"
 expect_error 3819 "$EVENT, planned_budget) VALUES (9002,'Bad budget','2099-01-02','Nowhere','x','999000001',-5)"
 expect_error 3819 "$EVENT, status, final_cost, lessons_learned) VALUES (9002,'No summary','2099-01-02','Nowhere','x','999000001','closed out',10,'Book the room earlier')"
+expect_error 3819 "$EVENT, status, final_cost) VALUES (9002,'Cost before close-out','2099-01-02','Nowhere','x','999000001','completed',10)"
 # A role that fits VARCHAR(8); 'president' (9 chars) is rejected as too long (1406) before the CHECK ever runs.
 expect_error 3819 "$HOLD ('999000001', 9001, '2099-00', 'advisor')"
 expect_error 1062 "$HOLD ('999000001', 9001, '2099-00', 'chair'), ('999000002', 9001, '2099-00', 'chair')"

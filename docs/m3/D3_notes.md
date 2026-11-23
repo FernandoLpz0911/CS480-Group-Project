@@ -44,7 +44,7 @@ The rules D2 could not draw are enforced in the schema. CHECK constraints need M
 | R11: a member chairs at most one position per academic year | `uq_position_holding_chair`: UNIQUE (chair_uin, academic_year). `chair_uin` is a generated column that holds the UIN when role is 'chair' and NULL otherwise; UNIQUE allows any number of NULLs |
 | R11: a holding's role is chair or co-chair | `chk_position_holding_role` |
 | R7: status is planned, completed or closed out | `chk_event_status` |
-| R7: a closed-out event has its final cost, summary and lessons learned | `chk_event_closed_out` |
+| R7: final cost, summary and lessons learned are filled in when, and only when, the event is closed out | `chk_event_closed_out`, `chk_event_close_out_only` |
 | R7, R16, R19: budgets, costs, metric values and sponsorships are 0 or more | `chk_event_planned_budget`, `chk_event_final_cost`, `chk_event_metric_target_value`, `chk_event_metric_actual_value`, `chk_national_registration_sponsorship_amount` |
 | R5, R9, R17: goal type, organization type and check-in method come from fixed lists | `chk_smart_objective_goal_type`, `chk_organization_org_type`, `chk_check_in_method` |
 | R13: every event has exactly one main organizer | `event.main_organizer_uin` is NOT NULL, with `fk_event_main_organizer_uin` |

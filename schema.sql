@@ -85,7 +85,9 @@ CREATE TABLE event (                                    -- R7; main organizer is
   CONSTRAINT chk_event_final_cost CHECK (final_cost >= 0),
   CONSTRAINT chk_event_status CHECK (status IN ('planned','completed','closed out')),
   CONSTRAINT chk_event_closed_out CHECK (status <> 'closed out'
-    OR (final_cost IS NOT NULL AND summary IS NOT NULL AND lessons_learned IS NOT NULL))
+    OR (final_cost IS NOT NULL AND summary IS NOT NULL AND lessons_learned IS NOT NULL)),
+  CONSTRAINT chk_event_close_out_only CHECK (status = 'closed out'      -- D2: filled in only when closed out
+    OR (final_cost IS NULL AND summary IS NULL AND lessons_learned IS NULL))
 ) ENGINE=InnoDB;
 
 -- Multivalued attributes ----------------------------------------------------
