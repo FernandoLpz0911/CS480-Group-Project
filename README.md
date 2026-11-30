@@ -97,6 +97,15 @@ flask --app app/app.py run
 Open http://127.0.0.1:5000. Stop with Ctrl+C. Next time you only need `.venv\Scripts\Activate.ps1` and the
 `flask` command.
 
+### Or: one script for demo day
+
+After steps 2 and 3 have been done once, this starts MySQL, reloads the three `.sql` files (so events added in
+the app are wiped), runs the smoke test, starts the app and opens the browser:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_demo.ps1
+```
+
 ### 5. Check it (optional)
 
 ```powershell
