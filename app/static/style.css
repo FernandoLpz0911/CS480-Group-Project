@@ -58,6 +58,12 @@ td { padding: 12px 16px; border-top: 1px solid #EDEFF3; color: var(--soft); vert
 .badge.warn { background: var(--orange-light); color: var(--orange-text); }
 .badge.done { background: var(--blue-light); color: var(--navy); }
 
+.count { font-size: 18px; font-weight: 700; color: var(--navy); }
+.bar { height: 10px; border-radius: 999px; background: #EDEFF3; }
+.bar div { height: 10px; border-radius: 999px; background: var(--blue); }
+.bar div.low { background: var(--orange); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
 /* Banners */
 .banner { border-radius: 12px; padding: 12px 16px; font-size: 14px; }
 .banner code { display: block; margin-top: 4px; overflow-wrap: anywhere; }

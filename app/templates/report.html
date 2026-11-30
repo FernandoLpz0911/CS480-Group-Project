@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Pillar report · SHPE UIC Chapter Tool{% endblock %}
+{% block content %}
+{% set low = rows|selectattr('below_two', 'equalto', 'Yes')|list|length %}
+<div>
+  <h1>Events per pillar</h1>
+  <p class="lead">Completed or closed-out events from {{ start }} to {{ end }}.
+    {{ low }} of {{ rows|length }} pillars have fewer than two: those are the gaps to fill before the National report.</p>
+</div>
+
+<form class="card filters" method="get" action="/report">
+  <div class="field">
+    <label for="start">From</label>
+    <input id="start" name="start" type="date" value="{{ start }}" required>
+  </div>
+  <div class="field">
+    <label for="end">To</label>
+    <input id="end" name="end" type="date" value="{{ end }}" required>
+  </div>
+  <button class="primary" type="submit">Run report</button>
+  <a class="button secondary" href="/report">Fall 2026</a>
+</form>
+
+<div class="card table-box">
+  <table>
+    <thead><tr><th>Pillar</th><th class="num">Events</th><th style="width: 40%"><span class="visually-hidden">Bar</span></th><th>Flag</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="strong">{{ r.pillar_name }}</td>
+          <td class="num count">{{ r.events_held }}</td>
+          <td><div class="bar" aria-hidden="true"><div class="{{ 'low' if r.below_two == 'Yes' }}" style="width: {{ (100 * r.events_held / top)|round|int }}%"></div></div></td>
+          <td>{% if r.below_two == 'Yes' %}<span class="badge warn">Fewer than 2</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<details class="sql">
+  <summary>Show the SQL (D4 Q3)</summary>
+{{ sql }}
+params = {{ [start, end] }}</details>
+{% endblock %}

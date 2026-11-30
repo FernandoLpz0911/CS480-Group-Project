@@ -51,3 +51,26 @@ def search():
         pillars=query("SELECT pillar_id, name FROM pillar ORDER BY pillar_id"),
         q=q, pillar=pillar, sql=SEARCH_SQL, params=params,
     )
+
+
+# D4 Q3 with the semester window as two params.
+REPORT_SQL = """SELECT p.pillar_id, p.name AS pillar_name,
+  COUNT(e.event_id) AS events_held,
+  CASE WHEN COUNT(e.event_id) < 2 THEN 'Yes' ELSE 'No' END AS below_two
+FROM pillar p
+LEFT JOIN event_pillar ep ON ep.pillar_id = p.pillar_id
+LEFT JOIN event e ON e.event_id = ep.event_id
+  AND e.event_date BETWEEN %s AND %s
+  AND e.status IN ('completed', 'closed out')
+GROUP BY p.pillar_id, p.name
+ORDER BY events_held ASC, p.pillar_id"""
+
+
+# Feature 3: report. LEFT JOIN keeps pillars with 0 events; fewer than 2 is flagged.
+@app.route("/report")
+def report():
+    start = request.args.get("start") or "2026-08-01"
+    end = request.args.get("end") or "2026-12-31"
+    rows = query(REPORT_SQL, (start, end))
+    top = max([r["events_held"] for r in rows] + [1])  # widest bar; 1 avoids dividing by 0
+    return render_template("report.html", rows=rows, start=start, end=end, top=top, sql=REPORT_SQL)
