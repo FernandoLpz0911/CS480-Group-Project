@@ -1,2 +1,7 @@
 # The CMT export has real officer names and emails; it must never be committed (M3 plan).
 *.xlsx
+
+# D5 front end: local DB password, virtualenv, bytecode
+.env
+.venv/
+__pycache__/

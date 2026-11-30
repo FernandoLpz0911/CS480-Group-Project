@@ -1,0 +1,33 @@
+"""SHPE UIC Chapter Management Tool, D5 front end: four features over the shpe_cmt MySQL database."""
+import pymysql
+from flask import Flask, render_template
+
+from db import query
+
+app = Flask(__name__)
+app.secret_key = "cs480-d5-local-only"  # signs the flash-message cookie; the app only runs on localhost
+
+
+@app.template_filter()
+def day(d):
+    return f"{d:%b} {d.day}, {d.year}"  # Nov 4, 2026 (strftime's %-d doesn't work on Windows)
+
+
+@app.errorhandler(pymysql.MySQLError)
+def database_error(e):
+    """MySQL down, wrong .env or a failed query: show MySQL's own error instead of a crash page."""
+    return render_template("base.html", page_error=e.args), 500
+
+
+# Feature 1: list page, read live from the D4 view.
+@app.route("/")
+@app.route("/events")
+def events():
+    rows = query(
+        """SELECT v.event_id, v.event_name, v.event_date, v.pillars, v.main_organizer, v.status,
+                  (SELECT COUNT(*) FROM check_in c WHERE c.event_id = v.event_id) AS check_ins,
+                  (v.event_date < CURDATE() AND v.status <> 'closed out') AS needs_close_out
+           FROM v_event_summary v
+           ORDER BY v.event_date DESC, v.event_id DESC"""
+    )
+    return render_template("events.html", rows=rows)
