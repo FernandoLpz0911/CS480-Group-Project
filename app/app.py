@@ -1,8 +1,8 @@
 """SHPE UIC Chapter Management Tool, D5 front end: four features over the shpe_cmt MySQL database."""
 import pymysql
-from flask import Flask, render_template, request
+from flask import Flask, flash, redirect, render_template, request, url_for
 
-from db import query
+from db import get_connection, query
 
 app = Flask(__name__)
 app.secret_key = "cs480-d5-local-only"  # signs the flash-message cookie; the app only runs on localhost
@@ -74,3 +74,69 @@ def report():
     rows = query(REPORT_SQL, (start, end))
     top = max([r["events_held"] for r in rows] + [1])  # widest bar; 1 avoids dividing by 0
     return render_template("report.html", rows=rows, start=start, end=end, top=top, sql=REPORT_SQL)
+
+
+DB_ERROR_HINTS = {
+    1452: "No member has that organizer UIN.",
+    3819: "A number breaks a CHECK rule: the budget and metric targets must be 0 or more.",
+}
+
+
+def event_form(errors=(), db_error=None):
+    """The create form, refilled with whatever the user sent (request.form is empty on GET)."""
+    return render_template(
+        "new_event.html", form=request.form, errors=errors, db_error=db_error,
+        db_hint=DB_ERROR_HINTS.get(db_error[0], "MySQL rejected the event.") if db_error else None,
+        pillars=query("SELECT pillar_id, name FROM pillar ORDER BY pillar_id"),
+        positions=query("SELECT position_id, title FROM board_position ORDER BY position_id"),
+        metrics=query("SELECT metric_id, name, unit FROM metric ORDER BY metric_id"),
+    )
+
+
+# Feature 4: insert form. D4 Q13's transaction: the event and all its links save together or not at all.
+@app.route("/events/new", methods=["GET", "POST"])
+def new_event():
+    if request.method == "GET":
+        return event_form()
+    f = request.form
+    pillar_ids = f.getlist("pillar")
+    position_ids = f.getlist("position")
+    errors = []
+    if not pillar_ids:
+        errors.append("Pick at least one pillar. Keys can't require one, so the form checks it before any SQL runs.")
+    if not position_ids:
+        errors.append("Pick at least one responsible position. Keys can't require one, so the form checks it too.")
+    if errors:
+        return event_form(errors=errors)
+    targets = [(m, t.strip()) for m, t in zip(f.getlist("metric_id"), f.getlist("target")) if t.strip()]
+
+    conn = get_connection()
+    try:
+        conn.begin()  # START TRANSACTION
+        with conn.cursor() as cur:
+            # IDs aren't AUTO_INCREMENT; FOR UPDATE holds the lock so two saves can't take the same id.
+            cur.execute("SELECT COALESCE(MAX(event_id), 0) + 1 AS next_id FROM event FOR UPDATE")
+            event_id = cur.fetchone()["next_id"]
+            cur.execute(
+                """INSERT INTO event (event_id, name, event_date, location, description,
+                                      planned_budget, status, main_organizer_uin)
+                   VALUES (%s, %s, %s, %s, %s, %s, 'planned', %s)""",
+                (event_id, f.get("name"), f.get("event_date"), f.get("location"), f.get("description"),
+                 f.get("planned_budget"), f.get("main_organizer_uin", "").strip()),
+            )
+            cur.executemany("INSERT INTO event_pillar (event_id, pillar_id) VALUES (%s, %s)",
+                            [(event_id, p) for p in pillar_ids])
+            cur.executemany("INSERT INTO event_position (event_id, position_id) VALUES (%s, %s)",
+                            [(event_id, p) for p in position_ids])
+            # actual_value stays NULL until close-out
+            cur.executemany("INSERT INTO event_metric (event_id, metric_id, target_value) VALUES (%s, %s, %s)",
+                            [(event_id, m, t) for m, t in targets])
+        conn.commit()
+    except pymysql.MySQLError as e:
+        conn.rollback()
+        return event_form(db_error=e.args)
+    finally:
+        conn.close()
+    flash(f'Saved "{f.get("name")}" as event {event_id}: {len(pillar_ids)} pillar(s), '
+          f'{len(position_ids)} position(s), {len(targets)} metric target(s).')
+    return redirect(url_for("events"))

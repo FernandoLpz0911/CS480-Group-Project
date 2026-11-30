@@ -81,8 +81,25 @@ details.sql summary { cursor: pointer; color: #fff; font-family: inherit; font-w
 form.filters { padding: 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
 .field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 220px; }
 label, legend { font-size: 13px; font-weight: 600; color: var(--soft); }
-input, select, textarea { font: inherit; color: var(--text); background: #fff; border: 1px solid var(--field); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
+input:not([type="checkbox"]), select, textarea { font: inherit; color: var(--text); background: #fff; border: 1px solid var(--field); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
 textarea { resize: vertical; }
 button, .button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 10px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
 .primary { background: var(--navy); color: #fff; border: 0; }
 .secondary { background: #fff; color: var(--navy); border: 1px solid var(--field); }
+
+/* Create-event form */
+.form-layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.form-layout > form { flex: 999 1 600px; min-width: 0; }
+.form-layout > aside { flex: 1 1 300px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.section { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+.section h2 { display: flex; align-items: center; gap: 10px; }
+.step { width: 30px; height: 30px; border-radius: 9px; background: var(--orange-text); color: #fff; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { padding: 0; margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--field); border-radius: 999px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.chip:has(input:checked) { background: var(--orange-light); border-color: var(--orange); color: #9A2A02; }
+.chip input { accent-color: var(--orange); }
+.tip { margin: 0; background: #F5F7FB; border-radius: 12px; padding: 10px 14px; font-size: 14px; color: var(--soft); }

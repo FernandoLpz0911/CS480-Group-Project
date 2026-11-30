@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}New event · SHPE UIC Chapter Tool{% endblock %}
+{% block content %}
+<div>
+  <h1>Create an event</h1>
+  <p class="lead">The same fields as the CMT event log, filled in when the event is planned instead of at report time.</p>
+</div>
+
+<div class="form-layout">
+  <form class="stack" method="post" action="/events/new">
+    {% if errors %}
+      <div class="banner error" role="alert">
+        <strong>Nothing was saved.</strong>
+        <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    {% if db_error %}
+      <div class="banner error" role="alert">
+        <strong>{{ db_hint }} Nothing was saved: the transaction was rolled back.</strong>
+        <code>MySQL error {{ db_error[0] }}: {{ db_error[1] }}</code>
+      </div>
+    {% endif %}
+
+    <section class="card section">
+      <h2><span class="step">I</span> Chapter strategy</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="name">Activity name</label>
+          <input id="name" name="name" value="{{ form.get('name', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="event_date">Date of event</label>
+          <input id="event_date" name="event_date" type="date" value="{{ form.get('event_date', '') }}" required>
+        </div>
+      </div>
+      <fieldset>
+        <legend>Program / pillar (at least one)</legend>
+        <div class="chips">
+          {% for p in pillars %}
+            <label class="chip"><input type="checkbox" name="pillar" value="{{ p.pillar_id }}" {% if p.pillar_id|string in form.getlist('pillar') %}checked{% endif %}>{{ p.name }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Metric targets (optional)</legend>
+        {% set targets = form.getlist('target') %}
+        <div class="grid">
+          {% for m in metrics %}
+            <div class="field">
+              <label for="target{{ m.metric_id }}">{{ m.name }} ({{ m.unit }})</label>
+              <input type="hidden" name="metric_id" value="{{ m.metric_id }}">
+              <input id="target{{ m.metric_id }}" name="target" type="number" step="any" value="{{ targets[loop.index0] }}">
+            </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="card section">
+      <h2><span class="step">II</span> Organizing and finances</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="main_organizer_uin">Main organizer UIN</label>
+          <input id="main_organizer_uin" name="main_organizer_uin" inputmode="numeric" value="{{ form.get('main_organizer_uin', '') }}" placeholder="e.g. 650000001" required>
+        </div>
+        <div class="field">
+          <label for="location">Location</label>
+          <input id="location" name="location" value="{{ form.get('location', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="planned_budget">Planned budget ($)</label>
+          <input id="planned_budget" name="planned_budget" type="number" step="0.01" value="{{ form.get('planned_budget', '') }}" required>
+        </div>
+      </div>
+      <fieldset>
+        <legend>Responsible position(s) (at least one)</legend>
+        <div class="chips">
+          {% for p in positions %}
+            <label class="chip"><input type="checkbox" name="position" value="{{ p.position_id }}" {% if p.position_id|string in form.getlist('position') %}checked{% endif %}>{{ p.title }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="card section">
+      <h2><span class="step">III</span> Documentation</h2>
+      <div class="field">
+        <label for="description">Event description</label>
+        <textarea id="description" name="description" rows="3" required>{{ form.get('description', '') }}</textarea>
+      </div>
+      <p class="note">Final cost, summary and lessons learned are filled in at close-out. New events start as "planned".</p>
+    </section>
+
+    <button class="primary" type="submit">Create event</button>
+  </form>
+
+  <aside class="stack">
+    <div class="card section">
+      <h2>Demo script</h2>
+      <p class="tip"><b>Organizer 650009999</b>: no such member, so MySQL rejects it with error 1452 and the transaction rolls back.</p>
+      <p class="tip"><b>Budget -5</b>: the CHECK constraint rejects it with error 3819.</p>
+      <p class="tip"><b>No pillar checked</b>: the form stops it before any SQL runs.</p>
+    </div>
+    <pre class="sql">START TRANSACTION;
+SELECT COALESCE(MAX(event_id), 0) + 1
+  FROM event FOR UPDATE;
+INSERT INTO event (...)
+  VALUES (%s, ..., 'planned', %s);
+-- one row per choice:
+INSERT INTO event_pillar   VALUES (%s, %s);
+INSERT INTO event_position VALUES (%s, %s);
+INSERT INTO event_metric
+  (event_id, metric_id, target_value)
+  VALUES (%s, %s, %s);
+COMMIT;  -- ROLLBACK on any error</pre>
+  </aside>
+</div>
+{% endblock %}
