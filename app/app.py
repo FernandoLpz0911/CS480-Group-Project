@@ -1,6 +1,6 @@
 """SHPE UIC Chapter Management Tool, D5 front end: four features over the shpe_cmt MySQL database."""
 import pymysql
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 
 from db import query
 
@@ -31,3 +31,23 @@ def events():
            ORDER BY v.event_date DESC, v.event_id DESC"""
     )
     return render_template("events.html", rows=rows)
+
+
+SEARCH_SQL = """SELECT event_id, event_name, event_date, pillars, main_organizer, status
+FROM v_event_summary
+WHERE event_name LIKE %s AND (%s = '' OR pillars LIKE %s)
+ORDER BY event_date DESC, event_id DESC"""
+
+
+# Feature 2: search by name and/or pillar. The LIKE wildcards go in the params, not the SQL text.
+@app.route("/search")
+def search():
+    q = request.args.get("q", "").strip()
+    pillar = request.args.get("pillar", "")
+    params = ("%" + q + "%", pillar, "%" + pillar + "%")
+    return render_template(
+        "search.html",
+        rows=query(SEARCH_SQL, params),
+        pillars=query("SELECT pillar_id, name FROM pillar ORDER BY pillar_id"),
+        q=q, pillar=pillar, sql=SEARCH_SQL, params=params,
+    )

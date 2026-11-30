@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Search · SHPE UIC Chapter Tool{% endblock %}
+{% block content %}
+<div>
+  <h1>Search events</h1>
+  <p class="lead">Type part of an event name, pick a pillar, or both. Each search runs one parameterized query.</p>
+</div>
+
+<form class="card filters" method="get" action="/search">
+  <div class="field" style="flex-grow: 2">
+    <label for="q">Event name contains</label>
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="e.g. workshop">
+  </div>
+  <div class="field">
+    <label for="pillar">Pillar</label>
+    <select id="pillar" name="pillar">
+      <option value="">All pillars</option>
+      {% for p in pillars %}
+        <option value="{{ p.name }}" {% if p.name == pillar %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="primary" type="submit">Search</button>
+  <a class="button secondary" href="/search">Clear</a>
+</form>
+
+<pre class="sql">{{ sql }}
+<span class="dim">params = {{ params|list }}</span></pre>
+
+<p class="strong" role="status">{{ rows|length }} result{{ '' if rows|length == 1 else 's' }}</p>
+
+<div class="card table-box">
+  {% if rows %}
+    <table>
+      <thead><tr><th>Event</th><th>Date</th><th>Pillars</th><th>Main organizer</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td class="strong">{{ r.event_name }}</td>
+            <td class="nowrap">{{ r.event_date|day }}</td>
+            <td>{{ r.pillars }}</td>
+            <td>{{ r.main_organizer }}</td>
+            <td><span class="badge{% if r.status == 'closed out' %} done{% endif %}">{{ r.status|capitalize }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">No events match. Try a shorter name or another pillar.</p>
+  {% endif %}
+</div>
+{% endblock %}

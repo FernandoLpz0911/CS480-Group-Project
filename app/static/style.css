@@ -68,6 +68,7 @@ td { padding: 12px 16px; border-top: 1px solid #EDEFF3; color: var(--soft); vert
 
 /* SQL panel */
 .sql { background: var(--navy); color: #D7E1EE; border-radius: 12px; padding: 14px 18px; line-height: 1.6; white-space: pre-wrap; overflow-x: auto; margin: 0; }
+.sql .dim { color: #9FB3C8; }
 details.sql summary { cursor: pointer; color: #fff; font-family: inherit; font-weight: 600; }
 
 /* Forms */
