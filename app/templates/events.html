@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Events · SHPE UIC Chapter Tool{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Events <span class="req">R20</span></h1>
+    <p class="lead">Every chapter event, read live from MySQL. Past events that aren't closed out are flagged.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Events</span><b>{{ rows|length }}</b></div>
+    <div class="stat warn"><span>Need close-out</span><b>{{ rows|selectattr('needs_close_out')|list|length }}</b></div>
+  </div>
+</div>
+
+<div class="card table-box">
+  <table>
+    <thead>
+      <tr><th>Event</th><th>Date</th><th>Pillars</th><th>Main organizer</th><th class="num">Check-ins</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="strong">{{ r.event_name }}</td>
+          <td class="nowrap">{{ r.event_date|day }}</td>
+          <td>{{ r.pillars }}</td>
+          <td>{{ r.main_organizer }}</td>
+          <td class="num">{{ r.check_ins }}</td>
+          <td>
+            {% if r.needs_close_out %}<span class="badge warn">Needs close-out</span>
+            {% elif r.status == 'closed out' %}<span class="badge done">Closed out</span>
+            {% else %}<span class="badge">{{ r.status|capitalize }}</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="note">From the D4 view <code>v_event_summary</code>, newest first. "Needs close-out" means the date has passed and the status isn't "closed out".</p>
+{% endblock %}
