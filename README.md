@@ -39,3 +39,76 @@ It needs Chrome, Edge or Chromium installed (it prints the PDF headlessly) and n
 diagram and Appendix A (all of `schema.sql`) and Appendix B (row counts and first rows of `data.sql`) come straight
 from the SQL files. The build stops if the table list in `D3_notes.md` no longer matches `schema.sql`, and prints
 the lines to paste.
+
+## Run the front end (D5)
+
+A Flask web app with four pages: **Events** (list), **Search**, **Pillar report** and **New event**. It runs on your
+machine against your local `shpe_cmt` database. Needs Python 3.9+ and MySQL 8.0.16+. Run every command below in
+Windows PowerShell from the repo root (the folder with `schema.sql`).
+
+### 1. Load the database
+
+PowerShell has no `<` redirect, so open the MySQL client and `source` the three files. The MySQL installer usually
+doesn't put `mysql` on PATH; change `8.0` to your version's folder if needed:
+
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p
+```
+
+Then at the `mysql>` prompt:
+
+```sql
+source schema.sql
+source data.sql
+source queries.sql
+exit
+```
+
+`queries.sql` creates the view `v_event_summary` that the app reads. Its Q13 adds demo event 41 and Q14 deletes it,
+so you end with the 40 sample events. Run the three again any time to reset the data.
+
+### 2. Install
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+If `Activate.ps1` says running scripts is disabled, run
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` (this window only) and activate again.
+
+### 3. Configure the connection
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Set `DB_PASSWORD` to your MySQL root password (and `DB_USER` or `DB_PORT` if yours differ). Git ignores `.env`;
+never commit it.
+
+### 4. Run
+
+```powershell
+flask --app app/app.py run
+```
+
+Open http://127.0.0.1:5000. Stop with Ctrl+C. Next time you only need `.venv\Scripts\Activate.ps1` and the
+`flask` command.
+
+### 5. Check it (optional)
+
+```powershell
+python tests/smoke_frontend.py
+```
+
+It prints `SMOKE TEST PASSED`. It opens all four pages and tries the form's failure cases (unknown organizer UIN →
+MySQL error 1452, negative budget → 3819, no pillar → form message), checking that nothing was saved. Then it adds
+one event and deletes it.
+
+### If a page shows a MySQL error
+
+- **2003 Can't connect**: MySQL isn't running (Services → MySQL80 → Start), or `DB_PORT` is wrong.
+- **1045 Access denied**: wrong `DB_USER` or `DB_PASSWORD` in `.env`.
+- **1146 Table 'shpe_cmt.v_event_summary' doesn't exist**: run `source queries.sql` (step 1).
