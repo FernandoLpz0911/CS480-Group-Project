@@ -36,6 +36,7 @@ nav a[aria-current="page"] { background: #fff; color: var(--navy); font-weight: 
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
 .page-head > div:first-child { margin-right: auto; }
 .lead { margin: 6px 0 0; color: var(--muted); }
+.req { margin-left: 8px; padding: 3px 10px; border-radius: 999px; background: var(--blue-light); color: var(--navy); font-size: 13px; font-weight: 600; vertical-align: middle; white-space: nowrap; }
 .note { margin: 0; font-size: 13px; color: var(--muted); }
 .stats { display: flex; gap: 10px; }
 .stat { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; }
@@ -79,7 +80,8 @@ details.sql summary { cursor: pointer; color: #fff; font-family: inherit; font-w
 
 /* Forms */
 form.filters { padding: 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
-.field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 220px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.filters .field { flex: 1 1 220px; }
 label, legend { font-size: 13px; font-weight: 600; color: var(--soft); }
 input:not([type="checkbox"]), select, textarea { font: inherit; color: var(--text); background: #fff; border: 1px solid var(--field); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
 textarea { resize: vertical; }

@@ -3,7 +3,7 @@
 {% block content %}
 {% set low = rows|selectattr('below_two', 'equalto', 'Yes')|list|length %}
 <div>
-  <h1>Events per pillar</h1>
+  <h1>Events per pillar <span class="req">R21</span></h1>
   <p class="lead">Completed or closed-out events from {{ start }} to {{ end }}.
     {{ low }} of {{ rows|length }} pillars have fewer than two: those are the gaps to fill before the National report.</p>
 </div>
@@ -37,8 +37,6 @@
   </table>
 </div>
 
-<details class="sql">
-  <summary>Show the SQL (D4 Q3)</summary>
-{{ sql }}
+<details class="sql" open><summary>The SQL (D4 Q3, answers R21)</summary>{{ sql }}
 params = {{ [start, end] }}</details>
 {% endblock %}

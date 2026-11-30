@@ -2,7 +2,7 @@
 {% block title %}New event · SHPE UIC Chapter Tool{% endblock %}
 {% block content %}
 <div>
-  <h1>Create an event</h1>
+  <h1>Create an event <span class="req">R7 · R12 · R13 · R14 · R16</span></h1>
   <p class="lead">The same fields as the CMT event log, filled in when the event is planned instead of at report time.</p>
 </div>
 
@@ -102,15 +102,16 @@
       <p class="tip"><b>No pillar checked</b>: the form stops it before any SQL runs.</p>
     </div>
     <pre class="sql">START TRANSACTION;
-SELECT COALESCE(MAX(event_id), 0) + 1
-  FROM event FOR UPDATE;
+SELECT COALESCE(MAX(event_id), 0)
+  + 1 FROM event FOR UPDATE;
 INSERT INTO event (...)
   VALUES (%s, ..., 'planned', %s);
 -- one row per choice:
-INSERT INTO event_pillar   VALUES (%s, %s);
-INSERT INTO event_position VALUES (%s, %s);
-INSERT INTO event_metric
-  (event_id, metric_id, target_value)
+INSERT INTO event_pillar
+  VALUES (%s, %s);
+INSERT INTO event_position
+  VALUES (%s, %s);
+INSERT INTO event_metric (...)
   VALUES (%s, %s, %s);
 COMMIT;  -- ROLLBACK on any error</pre>
   </aside>
