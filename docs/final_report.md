@@ -4,7 +4,7 @@
 
 This report gathers our five deliverables into one document: the requirements (D1), the ER design (D2), the relational schema and data (D3), the queries (D4) and the front end (D5), then the revisions we made and a page of reflection. Appendix A is `schema.sql` and Appendix B is `queries.sql`, both in full. Everything here runs from the repository: `schema.sql`, `data.sql` and `queries.sql` load in that order on a clean MySQL 8.0.16+ server, and the README shows how to start the front end. The original D1–D4 documents are in `docs/`.
 
-We did not receive written feedback on milestones M1–M4, so the revisions in Section 7 come from our own review of each milestone before starting the next.
+We did not receive written feedback on milestones M1–M4; Section 7 lists the changes we made between milestones.
 
 ## 1. The mini-world
 
@@ -210,9 +210,9 @@ A negative budget shows error 3819 from `chk_event_planned_budget` the same way.
 
 ![The Events page: 40 events read live from the view, with the 5 past events not closed out flagged. The Pillar report shows Section 5's result the same way, with its SQL and two date parameters under the table.](report/d5_events.png)
 
-## 7. Revisions after our milestone reviews
+## 7. Revisions between milestones
 
-We received no written feedback on M1–M4, so before starting each deliverable we reviewed the one before it against the course rubric. These are the changes that came out of those reviews:
+We received no written feedback on M1–M4. These are the changes we made between milestones:
 
 - **D1, follow-up questions (November 6).** Five follow-up questions, answered by text the same day, settled points the interview left open: the pillar list is exactly six (Familia, Service, Education and Resilience are core values, not pillars), an event can belong to several board positions, a member can co-chair a second position, and there is always one main person responsible for finishing an event. The last answer is what split R13 in D2.
 - **D3, close-out rule (November 22).** The first schema only required final cost, summary and lessons learned once an event was closed out. D1 and D2 say they are added at close-out, so we added `chk_event_close_out_only`: the fields must also be empty before then.
