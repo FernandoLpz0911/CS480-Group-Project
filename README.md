@@ -40,6 +40,21 @@ diagram and Appendix A (all of `schema.sql`) and Appendix B (row counts and firs
 from the SQL files. The build stops if the table list in `D3_notes.md` no longer matches `schema.sql`, and prints
 the lines to paste.
 
+## Rebuild the D4 document
+
+`tools/build_d4.py` runs every query in `queries.sql` against MySQL and prints the SQL with its real result, the
+way `docs/D4_queries.pdf` was made:
+
+```sh
+python3 tools/build_d4.py                                  # local mysql client, flags from MYSQL_OPTS
+MYSQL_CONTAINER=shpe-cmt-mysql python3 tools/build_d4.py   # or a Docker MySQL container
+```
+
+It writes `build/D4_queries.html` and `build/D4_queries.pdf` and leaves the submitted `docs/D4_queries.pdf`
+alone, so the two can be compared. It reloads `schema.sql` and `data.sql`, checks that Q14's main-organizer
+delete is refused (error 1451), and runs `queries.sql` end to end once more. Needs Chrome, Edge or Chromium, like
+the D3 build.
+
 ## Run the front end (D5)
 
 A Flask web app with four pages: **Events** (list), **Search**, **Pillar report** and **New event**. It runs on your
