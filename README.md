@@ -58,8 +58,9 @@ the D3 build.
 ## Run the front end (D5)
 
 A Flask web app with four pages: **Events** (list), **Search**, **Pillar report** and **New event**. It runs on your
-machine against your local `shpe_cmt` database. Needs Python 3.9+ and MySQL 8.0.16+. Run every command below in
-Windows PowerShell from the repo root (the folder with `schema.sql`).
+machine against your local `shpe_cmt` database. Needs Python 3.9+ and MySQL 8.0.16+. Run steps 1–5 in Windows
+PowerShell from the repo root (the folder with `schema.sql`); for macOS or Linux, see
+[On macOS or Linux](#on-macos-or-linux).
 
 ### 1. Load the database
 
@@ -130,6 +131,21 @@ python tests/smoke_frontend.py
 It prints `SMOKE TEST PASSED`. It opens all four pages and tries the form's failure cases (unknown organizer UIN →
 MySQL error 1452, negative budget → 3819, no pillar → form message), checking that nothing was saved. Then it adds
 one event and deletes it.
+
+### On macOS or Linux
+
+`run_demo.sh` does what `run_demo.ps1` does. It needs Python 3.9+ and either Docker (Docker Desktop or OrbStack)
+running or a local MySQL 8.0.16+ (`brew install mysql`):
+
+```sh
+cp .env.example .env    # set DB_PASSWORD; with Docker it becomes the new container's root password
+bash run_demo.sh
+```
+
+The first run creates `.venv` and, with Docker, a `shpe-cmt-mysql` container (MySQL 8.0 on `DB_PORT`). Each run
+reloads the three `.sql` files, runs the smoke test and serves the app on http://127.0.0.1:5001. It uses 5001 because
+macOS's AirPlay Receiver already listens on Flask's default 5000; set `PORT=5002` to pick another port. To start the
+app without the reload: `.venv/bin/python -m flask --app app/app.py run --port 5001`.
 
 ### If a page shows a MySQL error
 
